@@ -1,0 +1,36 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LESSON_TITLE</title>
+<style>
+*{box-sizing:border-box}body{background:#101418;color:#fafbf2;max-width:1040px;margin:auto;padding:16px;font:16px/1.5 system-ui,sans-serif}h1{font-size:clamp(21px,3vw,32px);letter-spacing:-.6px}video{width:100%;border-radius:12px;display:block}button,select{font:inherit;color:inherit;padding:.5em .85em;border:1px solid #54636e;border-radius:8px;background:#172028;cursor:pointer}nav,section,header{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0}header{justify-content:space-between}button:hover,button:focus,button[aria-pressed=true],.active{color:#c2ec91;border-color:currentColor}header span{color:#c2ec91}aside,output{display:block;padding:15px;background:#222e3a;border-radius:12px;margin-top:8px}output{text-align:center}footer{color:#c2ec91}input{accent-color:#c2ec91;flex:1;min-width:60px}[hidden]{display:none}
+</style>
+<header><h1 dir="auto">LESSON_TITLE</h1><span id="clock"></span></header>
+<video src="lesson.mp4" playsinline></video><output hidden dir="auto"></output>
+<nav><button id="play">Play</button><button id="replay">↶ 7s</button><input aria-label="Timeline" type="range" min="0" max="1" step=".02" value="0"><select aria-label="Speed"><option>0.85×</option><option selected>1×</option><option>1.25×</option><option>1.5×</option><option>2×</option></select><button aria-pressed="false" id="cc">CC</button><button aria-pressed="false" id="ask">Try it first</button><button id="full">Full screen</button></nav>
+<aside hidden><strong dir="auto"></strong><section></section><footer dir="auto" aria-live="polite"></footer></aside><nav id="chapters"></nav>
+<script>
+const {chapters,caps,asks,lang}=PLAYER_DATA,$=s=>document.querySelector(s),v=$('video'),out=$('output'),ask=$('aside'),bar=$('input');
+const track=v.addTextTrack('captions',lang==='ara'?'Arabic':'English',lang==='ara'?'ar':'en');
+for(let [a,b,t] of caps)track.addCue(new VTTCue(a,b,t));track.mode='hidden';
+let last=0,practice=false,cc=false;
+const stamp=t=>[Math.floor(t/60),Math.floor(t%60)].map(n=>String(n).padStart(2,'0')).join(':');
+function jump(t){v.currentTime=last=Math.max(t,0);ask.hidden=true}
+function button(where,label,fn){let b=document.createElement('button');b.textContent=label;b.onclick=fn;$(where).append(b);return b}
+const items=chapters.map(([time,title])=>button('#chapters',stamp(time)+'  '+title,()=>{jump(time);v.play()}));
+function challenge(q){v.pause();ask.hidden=false;$('strong').textContent=q.prompt;$('footer').textContent='';$('section').replaceChildren();
+q.choices.forEach((s,i)=>button('section',s,()=>{$('footer').textContent=i===q.answer?q.why:q.hint}));button('section','Continue ▶',()=>v.play())}
+v.onplay=()=>{ask.hidden=true;$('#play').textContent='Pause'};v.onpause=()=>$('#play').textContent='Play';
+$('#play').onclick=()=>v.paused?v.play():v.pause();v.onclick=()=>{if(!document.fullscreenElement)$('#play').click()};
+$('#cc').onclick=()=>{$('#cc').setAttribute('aria-pressed',cc=!cc);track.mode=document.fullscreenElement&&cc?'showing':'hidden'};
+$('#ask').hidden=!asks.length;$('#ask').onclick=()=>$('#ask').setAttribute('aria-pressed',practice=!practice);
+$('select').onchange=e=>v.playbackRate=parseFloat(e.target.value);bar.oninput=e=>jump(+e.target.value);$('#replay').onclick=()=>jump(v.currentTime-7);
+$('#full').onclick=()=>v.requestFullscreen?v.requestFullscreen():v.webkitEnterFullscreen();
+document.onfullscreenchange=()=>{v.controls=!!document.fullscreenElement;track.mode=document.fullscreenElement&&cc?'showing':'hidden'};
+function update(){
+const t=v.currentTime,q=asks.find(q=>last<q.time&&q.time<=t&&t-q.time<.7);
+if(practice&&q&&!v.paused&&!v.seeking&&!document.fullscreenElement)challenge(q);
+last=t;bar.max=v.duration||1;if(!bar.matches(':active'))bar.value=t;
+$('#clock').textContent=stamp(t)+' / '+stamp(v.duration||0);
+out.hidden=!cc;if(cc)out.textContent=track.activeCues?.[0]?.text||'';
+items.forEach((b,i)=>b.classList.toggle('active',t>=chapters[i][0]&&(!chapters[i+1]||t<chapters[i+1][0])));
+requestAnimationFrame(update)}update()
+</script></html>

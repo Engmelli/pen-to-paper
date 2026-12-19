@@ -1,0 +1,4 @@
+interface:
+  display_name: "Pen to Paper"
+  short_description: "Animate concepts and work through exam questions"
+  default_prompt: "Use $pen-to-paper to teach this topic from my slides, then solve an exam-style question with synchronized narration."
